@@ -1,42 +1,96 @@
+<div align="center">
+
 # mf52-tire-model
 
-A lightweight C library implementing the Magic Formula 5.2 (MF5.2) tire model
-for vehicle dynamics simulation.
+**A lightweight C library for the Magic Formula 5.2 tire model**
 
-> **Status:** work in progress. The goal is a complete MF5.2 implementation;
-> currently only the transient slip part is available.
+![Language](https://img.shields.io/badge/language-C99-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Status](https://img.shields.io/badge/status-work_in_progress-orange)
+
+[Features](#features) • [Build](#build) • [Usage](#usage) • [License](#license)
+
+</div>
+
+<br>
+
+> [!NOTE]
+> The goal is a complete MF5.2 implementation.
+> Currently, only the transient slip part is available.
+
+<br>
 
 ## Features
 
-- [x] Effective rolling radius
-- [x] Load- and camber-dependent relaxation lengths
-- [x] Transient tire deformation (ODE) for longitudinal and lateral direction
-- [x] Transient slip ratio and slip angle
-- [ ] Steady-state forces and moments (Fx, Fy, Mx, My, Mz)
-- [ ] Combined slip
+| Feature | Status |
+|:---|:---:|
+| Effective rolling radius | Available |
+| Load- and camber-dependent relaxation lengths | Available |
+| Transient tire deformation (longitudinal and lateral) | Available |
+| Transient slip ratio and slip angle | Available |
+| Steady-state forces and moments | Planned |
+| Combined slip | Planned |
+
+<br>
+
+---
 
 ## Build
 
-Requires a C99 compiler and `make`.
+**Requirements:** a C99 compiler and `make`
 
 ```sh
+git clone https://github.com/code-crown/mf52-tire-model.git
+cd mf52-tire-model
 make
 ```
 
-This builds the shared library `bin/libmf52.so` (`.dylib` on macOS, `.dll` on Windows).
+The shared library is written to `bin/`:
+
+| Platform | Output |
+|:---|:---|
+| Linux | `libmf52.so` |
+| macOS | `libmf52.dylib` |
+| Windows | `libmf52.dll` |
+
+<br>
+
+---
 
 ## Usage
 
+```c
+#include "mf52.h"
+```
+
+### Functions
+
 | Function | Purpose |
-|---|---|
-| `deformation_dyn` | Derivatives of the tire deformation states, for use with an ODE solver |
+|:---|:---|
+| `deformation_dyn` | Derivatives of the deformation states, for use with an ODE solver |
 | `calc_slipstates` | Slip ratio and slip angle from the current deformation states |
 
-State vector `s`: `[u, v]` (longitudinal and lateral deformation)
+### State vector `s`
 
-Input vector `w`: `[Fz, Vx, Vy, gamma, omega]` (vertical load, wheel velocities,
-camber angle, wheel angular velocity)
+| Index | Symbol | Description |
+|:---:|:---:|:---|
+| 0 | `u` | Longitudinal deformation |
+| 1 | `v` | Lateral deformation |
+
+### Input vector `w`
+
+| Index | Symbol | Description |
+|:---:|:---:|:---|
+| 0 | `Fz` | Vertical load |
+| 1 | `Vx` | Longitudinal wheel velocity |
+| 2 | `Vy` | Lateral wheel velocity |
+| 3 | `gamma` | Camber angle |
+| 4 | `omega` | Wheel angular velocity |
+
+<br>
+
+---
 
 ## License
 
-MIT, see [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
