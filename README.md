@@ -8,12 +8,16 @@ A lightweight C library for the Magic Formula 5.2 (MF5.2) tire model.
 > [!NOTE]
 > This project is a work in progress. Currently, only the transient slip part is available.
 
+<br>
+
 ## Features
 
 - Effective rolling radius
 - Load- and camber-dependent relaxation lengths
 - Transient tire deformation in longitudinal and lateral direction
 - Transient slip ratio and slip angle
+
+<br>
 
 ## Getting Started
 
@@ -32,6 +36,8 @@ make
 
 The shared library is written to `bin/` (`.so`, `.dylib` or `.dll`, depending on the platform).
 
+<br>
+
 ## Usage
 
 ```c
@@ -39,20 +45,28 @@ The shared library is written to `bin/` (`.so`, `.dylib` or `.dll`, depending on
 
 param p = { 0 };  /* set all tire parameters before use */
 
-double s[2]  = { 0.0, 0.0 };  /* deformation states: u, v */
-double ds[2];                 /* state derivatives */
-double w[5]  = { 4000.0, 20.0, 0.5, 0.0, 65.0 };  /* Fz, Vx, Vy, gamma, omega */
+double s[2] = { 0.0, 0.0 };  /* deformation states: u, v */
+double ds[2];                /* state derivatives */
 
-deformation_dyn(0.0, s, ds, w, &p);          /* pass to your ODE solver */
+/* inputs: Fz, Vx, Vy, gamma, omega */
+double w[5] = { 4000.0, 20.0, 0.5, 0.0, 65.0 };
+
+/* pass this function to your ODE solver */
+deformation_dyn(0.0, s, ds, w, &p);
+
 slip_states slip = calc_slipstates(s, w, &p);
 ```
+
+<br>
 
 ## API
 
 | Function | Description |
-|---|---|
+|:---|:---|
 | `deformation_dyn` | Computes the derivatives of the deformation states |
 | `calc_slipstates` | Computes slip ratio and slip angle from the deformation states |
+
+<br>
 
 ## Roadmap
 
@@ -60,9 +74,13 @@ slip_states slip = calc_slipstates(s, w, &p);
 - [ ] Steady-state forces and moments
 - [ ] Combined slip
 
+<br>
+
 ## Contributing
 
 Issues and pull requests are welcome.
+
+<br>
 
 ## License
 
