@@ -1,32 +1,32 @@
 # mf52-tire-model
 
-![language](https://img.shields.io/badge/language-C99-blue)
-![license](https://img.shields.io/badge/license-MIT-green)
+![Language](https://img.shields.io/badge/Language-C99-blue)
+![License](https://img.shields.io/badge/License-MIT-green)
 
-a lightweight C library for the magic formula 5.2 (MF5.2) tire model.
+A lightweight C library for the Magic Formula 5.2 (MF5.2) tire model.
 
-> [!note]
-> this project is a work in progress. currently, only the transient slip part is available.
-
-<br>
-
-## features
-
-- effective rolling radius
-- load- and camber-dependent relaxation lengths
-- transient tire deformation in longitudinal and lateral direction
-- transient slip ratio and slip angle
+> [!NOTE]
+> This project is a work in progress. Currently, only the transient slip part is available.
 
 <br>
 
-## getting started
+## Features
 
-### prerequisites
+- Effective rolling radius
+- Load- and camber-dependent relaxation lengths
+- Transient tire deformation in longitudinal and lateral direction
+- Transient slip ratio and slip angle
 
-- C99 compiler (the makefile uses `gcc`)
+<br>
+
+## Getting Started
+
+### Prerequisites
+
+- C99 compiler (the Makefile uses `gcc`)
 - `make`
 
-### build
+### Build
 
 ```sh
 git clone https://github.com/code-crown/mf52-tire-model.git
@@ -34,24 +34,24 @@ cd mf52-tire-model
 make
 ```
 
-the shared library is written to `bin/` (`.so`, `.dylib` or `.dll`, depending on the platform).
+The shared library is written to `bin/` (`.so`, `.dylib` or `.dll`, depending on the platform).
 
 <br>
 
-## usage
+## Usage
 
 ```c
 #include "mf52.h"
 
-param p = { 0 };  /* set all tire parameters before use */
+param p = { 0 };  /* Set all tire parameters before use */
 
-double s[2] = { 0.0, 0.0 };  /* deformation states: u, v */
-double ds[2];                /* state derivatives */
+double s[2] = { 0.0, 0.0 };  /* Deformation states: u, v */
+double ds[2];                /* State derivatives */
 
-/* inputs: fz, vx, vy, gamma, omega */
+/* Inputs: Fz, Vx, Vy, gamma, omega */
 double w[5] = { 4000.0, 20.0, 0.5, 0.0, 65.0 };
 
-/* pass this function to your ode solver */
+/* Pass this function to your ODE solver */
 deformation_dyn(0.0, s, ds, w, &p);
 
 slip_states slip = calc_slipstates(s, w, &p);
@@ -59,29 +59,29 @@ slip_states slip = calc_slipstates(s, w, &p);
 
 <br>
 
-## api
+## API
 
-| function | description |
+| Function | Description |
 |:---|:---|
-| `deformation_dyn` | computes the derivatives of the deformation states |
-| `calc_slipstates` | computes slip ratio and slip angle from the deformation states |
+| `deformation_dyn` | Computes the derivatives of the deformation states |
+| `calc_slipstates` | Computes slip ratio and slip angle from the deformation states |
 
 <br>
 
-## roadmap
+## Roadmap
 
-- [x] transient slip
-- [ ] steady-state forces and moments
-- [ ] combined slip
-
-<br>
-
-## contributing
-
-issues and pull requests are welcome.
+- [x] Transient slip
+- [ ] Steady-state forces and moments
+- [ ] Combined slip
 
 <br>
 
-## license
+## Contributing
 
-distributed under the mit license. see [license](LICENSE) for details.
+Issues and pull requests are welcome.
+
+<br>
+
+## License
+
+Distributed under the MIT License. See [LICENSE](LICENSE) for details.
