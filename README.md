@@ -1,9 +1,9 @@
 # mf52-tire-model
 
-![language](https://img.shields.io/badge/language-c99-blue)
-![license](https://img.shields.io/badge/license-mit-green)
+![language](https://img.shields.io/badge/language-C99-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
 
-a lightweight c library for the magic formula 5.2 (mf5.2) tire model.
+a lightweight C library for the magic formula 5.2 (MF5.2) tire model.
 
 > [!note]
 > this project is a work in progress. currently, only the transient slip part is available.
@@ -23,7 +23,7 @@ a lightweight c library for the magic formula 5.2 (mf5.2) tire model.
 
 ### prerequisites
 
-- c99 compiler (the makefile uses `gcc`)
+- C99 compiler (the makefile uses `gcc`)
 - `make`
 
 ### build
