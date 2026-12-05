@@ -1,0 +1,3 @@
+[submodule "examples/external/ode-solver"]
+	path = examples/external/ode-solver
+	url = https://github.com/code-crown/ode-solver.git

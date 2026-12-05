@@ -25,7 +25,7 @@ static inline relax_len calc_relax_len (double fz, double dfz, double gamma, con
 }
 
 // ode for tyre deformation, needed for slip
-void deformation_dyn (double t, const double s[], double ds[], const double w[], void *param_ptr){
+void deformation_dyn (double t, const double s[], double ds[], double w[], void *param_ptr){
   (void)t;
   const param *p = (const param *)param_ptr;
 
