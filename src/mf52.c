@@ -99,7 +99,7 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   if (ex > 1.0){ex = 1.0;}
 
   double kx = fz * (p->pkx1 + p->pkx2 * dfz) * exp(p->pkx3 * dfz) * p->lkx;
-  double cx = p->cx1 * p->lcx;
+  double cx = p->pcx1 * p->lcx;
   double bx = kx/(cx*dx);
 
   double fx0 = dx * sin(cx * atan(bx * kappax - ex * (bx * kappax - atan(bx * kappax)))) + svx;

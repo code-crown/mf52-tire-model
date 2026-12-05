@@ -15,28 +15,82 @@
 #define DIM 2 // dimension of the state vector
 
 struct parameters {
-    double r0;                                  // dimension
-    double cz, breff, dreff, freff, fz0;        // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2, pky3;  // relaxattion
-    double lfz0, lsgkp, lsgal;                  // scaling
+    double r0;                                                    // dimension
+    double cz, breff, dreff, freff, fz0;                          // vertical
+    double ptx1, ptx2, ptx3, pty1, pty2, pky3;                    // relaxattion
+    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;        // long coeff pure slip
+    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;              // long coeff pure slip
+    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;        // scaling
+    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal; // scaling
+    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;   // scaling
 } michelin_225_45_R18;
 
 int main(void){
+    // dimension
     michelin_225_45_R18.r0 = 0.330;
+
+    // vertical
     michelin_225_45_R18.cz = 304966.37581778795;
     michelin_225_45_R18.breff = 2.949240741214477;
     michelin_225_45_R18.dreff = 0.25033545656908374;
     michelin_225_45_R18.freff = 0.050897363409213935;
     michelin_225_45_R18.fz0 = 5350.0;
+
+    // longitudinal pure slip
+    michelin_225_45_R18.pcx1 = 2.143313845418606;
+    michelin_225_45_R18.pdx1 = 1.14291003339332;
+    michelin_225_45_R18.pdx2 = -0.24068942402366925;
+    michelin_225_45_R18.pdx3 = 6.742800194059042;
+    michelin_225_45_R18.pex1 = 1.000944107909699;
+    michelin_225_45_R18.pex2 = 0.1278263448839675;
+    michelin_225_45_R18.pex3 = -0.009881102801975761;
+    michelin_225_45_R18.pex4 = -0.07349272315407433;
+    michelin_225_45_R18.pkx1 = 29.641020264691814;
+    michelin_225_45_R18.pkx2 = 16.89110347166699;
+    michelin_225_45_R18.pkx3 = -0.3051256979129581;
+    michelin_225_45_R18.phx1 = 0.002267140511586051;
+    michelin_225_45_R18.phx2 = -6.896257736960683e-05;
+    michelin_225_45_R18.pvx1 = -0.0461905674844877;
+    michelin_225_45_R18.pvx2 = 0.011795851610972503;
+
+    // lateral pure slip
+    michelin_225_45_R18.pky3 = 0.10901953462112798;
+
+    // relaxation length
     michelin_225_45_R18.ptx1 = 2.0;
     michelin_225_45_R18.ptx2 = 1.5;
     michelin_225_45_R18.ptx3 = 0.5;
     michelin_225_45_R18.pty1 = 2.2451013337777623;
     michelin_225_45_R18.pty2 = 2.603941009433115;
-    michelin_225_45_R18.pky3 = 0.10901953462112798;
+
+    // scaling coefficients
     michelin_225_45_R18.lfz0 = 1;
+    michelin_225_45_R18.lcx = 1;
+    michelin_225_45_R18.lmux = 1;
+    michelin_225_45_R18.lex = 1;
+    michelin_225_45_R18.lkx = 1;
+    michelin_225_45_R18.lhx = 1;
+    michelin_225_45_R18.lvx = 1;
+    michelin_225_45_R18.lgax = 1;
+    michelin_225_45_R18.lcy = 1;
+    michelin_225_45_R18.lmuy = 1;
+    michelin_225_45_R18.ley = 1;
+    michelin_225_45_R18.lky = 1;
+    michelin_225_45_R18.lhy = 1;
+    michelin_225_45_R18.lvy = 1;
+    michelin_225_45_R18.lgay = 1;
+    michelin_225_45_R18.ltr = 1;
+    michelin_225_45_R18.lres = 1;
+    michelin_225_45_R18.lgaz = 1;
+    michelin_225_45_R18.lxal = 1;
+    michelin_225_45_R18.lyka = 1;
+    michelin_225_45_R18.ls = 1;
     michelin_225_45_R18.lsgkp = 1;
     michelin_225_45_R18.lsgal = 1;
+    michelin_225_45_R18.lgyr = 1;
+    michelin_225_45_R18.lmx = 1;
+    michelin_225_45_R18.lvmx = 1;
+    michelin_225_45_R18.lmy = 1;
 
     double time = 0; // sim start time [s]
     double time_stop = 5; // sim stop time [s]
@@ -84,11 +138,13 @@ int main(void){
         sst_rl = calc_slipstates (sk_rl, w_rl, &michelin_225_45_R18);
         sst_rr = calc_slipstates (sk_rr, w_rr, &michelin_225_45_R18);
 
-        printf("%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", time,
-            sst_fl.long_slip, sst_fl.slip_angle,
-            sst_fr.long_slip, sst_fr.slip_angle,
-            sst_rl.long_slip, sst_rl.slip_angle,
-            sst_rr.long_slip, sst_rr.slip_angle);
+        double fx0_fl = calc_pure_long_force(w_fl, sst_fl.long_slip, &michelin_225_45_R18);
+        double fx0_fr = calc_pure_long_force(w_fr, sst_fr.long_slip, &michelin_225_45_R18);
+        double fx0_rl = calc_pure_long_force(w_rl, sst_rl.long_slip, &michelin_225_45_R18);
+        double fx0_rr = calc_pure_long_force(w_rr, sst_rr.long_slip, &michelin_225_45_R18);
+
+        printf("%.4f,%.6f,%.6f,%.6f,%.6f\n", time,
+            fx0_fl, fx0_fr, fx0_rl, fx0_rr);
 
     }
 
