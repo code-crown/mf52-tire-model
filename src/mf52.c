@@ -76,3 +76,33 @@ slip_states calc_slipstates (const double s[], const double w[], void *param_ptr
 
   return sst;
 }
+
+//
+double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
+  const param *p = (const param *)param_ptr;
+
+  double fz = w[0];
+  double gamma = w[3];
+
+  double dfz = normalize_vertical_load(fz, p);
+
+  double svx = fz *(p->pvx1 + p->pvx2 * dfz) * p->lvx * p->lmux;
+  double shx = (p->phx1 + p->phx2 * dfz) * p->lhx;
+  double kappax = kappa + shx;
+
+  double gammax = gamma * p->lgax;
+
+  double mux = (p->pdx1 + p->pdx2 * dfz) * (1 - p->pdx3 * pow(gammax,2));
+  double dx = mux * fz;
+
+  double ex = (p->pex1 + p->pex2 * dfz + p->pex3 * pow(dfz,2)) * (1 - p->pex4 * sign(kappax)) * p->lex;
+  if (ex > 1.0){ex = 1.0;}
+
+  double kx = fz * (p->pkx1 + p->pkx2 * dfz) * exp(p->pkx3 * dfz) * p->lkx;
+  double cx = p->cx1 * p->lcx;
+  double bx = kx/(cx*dx);
+
+  double fx0 = dx * sin(cx * atan(bx * kappax - ex * (bx * kappax - atan(bx * kappax)))) + svx;
+
+  return fx0;
+}

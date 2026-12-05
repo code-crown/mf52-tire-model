@@ -2,10 +2,14 @@
 #define MF52_H
 
 typedef struct{
-    double r0;                                  // dimension
-    double cz, breff, dreff, freff, fz0;        // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2, pky3;  // relaxattion
-    double lfz0, lsgkp, lsgal;                  // scaling
+    double r0;                                                    // dimension
+    double cz, breff, dreff, freff, fz0;                          // vertical
+    double ptx1, ptx2, ptx3, pty1, pty2, pky3;                    // relaxattion
+    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;        // long coeff pure slip
+    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;              // long coeff pure slip
+    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;        // scaling
+    double lmuy, ley, lky, lhy, lgay, ltr, lres, lgaz, lxal;      // scaling
+    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;   // scaling
 } param;
 
 typedef struct{
