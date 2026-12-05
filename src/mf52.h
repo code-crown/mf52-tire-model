@@ -8,7 +8,7 @@ typedef struct{
     double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;        // long coeff pure slip
     double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;              // long coeff pure slip
     double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;        // scaling
-    double lmuy, ley, lky, lhy, lgay, ltr, lres, lgaz, lxal;      // scaling
+    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal; // scaling
     double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;   // scaling
 } param;
 
@@ -25,5 +25,7 @@ typedef struct{
 // functions for calculation of long slip and slip angle for just one tire
 void deformation_dyn(double t, const double s[], double ds[], double w[], void *param_ptr);
 slip_states calc_slipstates (const double s[], const double w[], void *param_ptr);
+
+double calc_pure_long_force (const double w[], double kappa, void *param_ptr);
 
 #endif

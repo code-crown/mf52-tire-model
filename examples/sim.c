@@ -15,28 +15,82 @@
 #define DIM 2 // dimension of the state vector
 
 struct parameters {
-    double r0;                                  // dimension
-    double cz, breff, dreff, freff, fz0;        // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2, pky3;  // relaxattion
-    double lfz0, lsgkp, lsgal;                  // scaling
+    double r0;                                                    // dimension
+    double cz, breff, dreff, freff, fz0;                          // vertical
+    double ptx1, ptx2, ptx3, pty1, pty2, pky3;                    // relaxattion
+    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;        // long coeff pure slip
+    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;              // long coeff pure slip
+    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;        // scaling
+    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal; // scaling
+    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;   // scaling
 } MF52_225_45_R18;
 
 int main(void){
+    // dimension
     MF52_225_45_R18.r0 = 0.330;
+
+    // vertical
     MF52_225_45_R18.cz = 305000.0;
     MF52_225_45_R18.breff = 2.95;
     MF52_225_45_R18.dreff = 0.25;
     MF52_225_45_R18.freff = 0.0509;
     MF52_225_45_R18.fz0 = 5350.0;
+
+    // longitudinal pure slip
+    MF52_225_45_R18.pcx1 = 2.14;
+    MF52_225_45_R18.pdx1 = 1.14;
+    MF52_225_45_R18.pdx2 = -0.241;
+    MF52_225_45_R18.pdx3 = 6.74;
+    MF52_225_45_R18.pex1 = 1.0;
+    MF52_225_45_R18.pex2 = 0.128;
+    MF52_225_45_R18.pex3 = -0.00988;
+    MF52_225_45_R18.pex4 = -0.0735;
+    MF52_225_45_R18.pkx1 = 29.6;
+    MF52_225_45_R18.pkx2 = 16.9;
+    MF52_225_45_R18.pkx3 = -0.305;
+    MF52_225_45_R18.phx1 = 0.00227;
+    MF52_225_45_R18.phx2 = -0.000069;
+    MF52_225_45_R18.pvx1 = -0.0462;
+    MF52_225_45_R18.pvx2 = 0.0118;
+
+    // lateral pure slip
+    MF52_225_45_R18.pky3 = 0.109;
+
+    // relaxation length
     MF52_225_45_R18.ptx1 = 2.0;
     MF52_225_45_R18.ptx2 = 1.5;
     MF52_225_45_R18.ptx3 = 0.5;
     MF52_225_45_R18.pty1 = 2.25;
     MF52_225_45_R18.pty2 = 2.6;
-    MF52_225_45_R18.pky3 = 0.109;
+
+    // scaling coefficients
     MF52_225_45_R18.lfz0 = 1;
+    MF52_225_45_R18.lcx = 1;
+    MF52_225_45_R18.lmux = 1;
+    MF52_225_45_R18.lex = 1;
+    MF52_225_45_R18.lkx = 1;
+    MF52_225_45_R18.lhx = 1;
+    MF52_225_45_R18.lvx = 1;
+    MF52_225_45_R18.lgax = 1;
+    MF52_225_45_R18.lcy = 1;
+    MF52_225_45_R18.lmuy = 1;
+    MF52_225_45_R18.ley = 1;
+    MF52_225_45_R18.lky = 1;
+    MF52_225_45_R18.lhy = 1;
+    MF52_225_45_R18.lvy = 1;
+    MF52_225_45_R18.lgay = 1;
+    MF52_225_45_R18.ltr = 1;
+    MF52_225_45_R18.lres = 1;
+    MF52_225_45_R18.lgaz = 1;
+    MF52_225_45_R18.lxal = 1;
+    MF52_225_45_R18.lyka = 1;
+    MF52_225_45_R18.ls = 1;
     MF52_225_45_R18.lsgkp = 1;
     MF52_225_45_R18.lsgal = 1;
+    MF52_225_45_R18.lgyr = 1;
+    MF52_225_45_R18.lmx = 1;
+    MF52_225_45_R18.lvmx = 1;
+    MF52_225_45_R18.lmy = 1;
 
     double time = 0; // sim start time [s]
     double time_stop = 5; // sim stop time [s]
@@ -84,11 +138,13 @@ int main(void){
         sst_rl = calc_slipstates (sk_rl, w_rl, &MF52_225_45_R18);
         sst_rr = calc_slipstates (sk_rr, w_rr, &MF52_225_45_R18);
 
-        printf("%.4f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n", time,
-            sst_fl.long_slip, sst_fl.slip_angle,
-            sst_fr.long_slip, sst_fr.slip_angle,
-            sst_rl.long_slip, sst_rl.slip_angle,
-            sst_rr.long_slip, sst_rr.slip_angle);
+        double fx0_fl = calc_pure_long_force(w_fl, sst_fl.long_slip, &MF52_225_45_R18);
+        double fx0_fr = calc_pure_long_force(w_fr, sst_fr.long_slip, &MF52_225_45_R18);
+        double fx0_rl = calc_pure_long_force(w_rl, sst_rl.long_slip, &MF52_225_45_R18);
+        double fx0_rr = calc_pure_long_force(w_rr, sst_rr.long_slip, &MF52_225_45_R18);
+
+        printf("%.4f,%.6f,%.6f,%.6f,%.6f\n", time,
+            fx0_fl, fx0_fr, fx0_rl, fx0_rr);
 
     }
 
