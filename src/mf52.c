@@ -50,7 +50,7 @@ void deformation_dyn (double t, const double s[], double ds[], double w[], void 
   const relax_len rl = calc_relax_len(fz, dfz, gamma, p);
 
   double du = (-rl.sigma_k * vsx - fabs(vx) * u)/rl.sigma_k;
-  double dnu = (-rl.sigma_a * vsy - fabs(vx) * nu)/rl.sigma_a;
+  double dnu = (rl.sigma_a * vsy - fabs(vx) * nu)/rl.sigma_a;
 
   ds[0] = du;
   ds[1] = dnu;
@@ -77,12 +77,13 @@ slip_states calc_slipstates (const double s[], const double w[], void *param_ptr
   return sst;
 }
 
-//
+// longitudinal force under pure slip condition
 double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   const param *p = (const param *)param_ptr;
 
   double fz = w[0];
   double gamma = w[3];
+  double gammax = gamma * p->lgax;
 
   double dfz = normalize_vertical_load(fz, p);
 
@@ -90,9 +91,7 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   double shx = (p->phx1 + p->phx2 * dfz) * p->lhx;
   double kappax = kappa + shx;
 
-  double gammax = gamma * p->lgax;
-
-  double mux = (p->pdx1 + p->pdx2 * dfz) * (1 - p->pdx3 * pow(gammax,2));
+  double mux = (p->pdx1 + p->pdx2 * dfz) * (1 - p->pdx3 * pow(gammax,2)) * p->lmux;
   double dx = mux * fz;
 
   double ex = (p->pex1 + p->pex2 * dfz + p->pex3 * pow(dfz,2)) * (1 - p->pex4 * sign(kappax)) * p->lex;
@@ -105,4 +104,33 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   double fx0 = dx * sin(cx * atan(bx * kappax - ex * (bx * kappax - atan(bx * kappax)))) + svx;
 
   return fx0;
+}
+
+// lateral force under pure slip condition
+double calc_pure_lat_force (const double w[], double alpha, void *param_ptr) {
+  const param *p = (const param *)param_ptr;
+
+  double fz = w[0];
+  double gamma = w[3];
+  double gammay = gamma * p->lgay;
+
+  double dfz = normalize_vertical_load(fz, p);
+
+  double svy = fz * ((p->pvy1 + p->pvy2 * dfz) * p->lvy + (p->pvy3 + p->pvy4 * dfz) * gammay) * p->lmuy;
+  double shy = (p->phy1 + p->phy2 * dfz) * p->lhy + p->phy3 * gammay;
+  double alphay = alpha + shy;
+
+  double muy = (p->pdy1 + p->pdy2 * dfz) * (1 - p->pdy3 * pow(gammay,2)) * p->lmuy;
+  double dy = muy * fz;
+
+  double ey = (p->pey1 + p->pey2 * dfz) * (1 - (p->pey3 + p->pey4 * gammay) * sign(alphay)) * p->ley;
+  if (ey > 1.0){ey = 1.0;}
+  
+  double ky = p->pky1 * p->fz0 * sin(2 * atan(fz/(p->pky2 * p->fz0 * p->lfz0))) * (1 - p->pky3 * fabs(gammay)) * p->lfz0 * p->lky;
+  double cy = p->pcy1 * p->lcy;
+  double by = ky/(cy*dy);
+
+  double fy0 = dy * sin(cy * atan(by * alphay - ey * (by * alphay - atan(by * alphay)))) + svy;
+
+  return fy0;
 }

@@ -14,15 +14,17 @@
 
 #define DIM 2 // dimension of the state vector
 
-struct parameters {
-    double r0;                                                    // dimension
-    double cz, breff, dreff, freff, fz0;                          // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2, pky3;                    // relaxattion
-    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;        // long coeff pure slip
-    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;              // long coeff pure slip
-    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;        // scaling
-    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal; // scaling
-    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;   // scaling
+struct param {
+    double r0;                                                          // dimension
+    double cz, breff, dreff, freff, fz0;                                // vertical
+    double ptx1, ptx2, ptx3, pty1, pty2;                                // relaxattion
+    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;              // long coeff pure slip
+    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;                    // long coeff pure slip
+    double pcy1, pdy1, pdy2, pdy3, pey1, pey2, pey3, pey4;              // lat coeff pure slip
+    double pky1, pky2, pky3, phy1, phy2, phy3, pvy1, pvy2, pvy3, pvy4;  // lat coeff pure slip
+    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;              // scaling
+    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal;       // scaling
+    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;         // scaling
 } michelin_225_45_R18;
 
 int main(void){
@@ -54,6 +56,24 @@ int main(void){
     michelin_225_45_R18.pvx2 = 0.011795851610972503;
 
     // lateral pure slip
+    michelin_225_45_R18.pcy1 = 1.5044781496995638;
+    michelin_225_45_R18.pdy1 = 1.1521195436630227;
+    michelin_225_45_R18.pdy2 = -0.23954480250570506;
+    michelin_225_45_R18.pdy3 = 2.7301245308154916;
+    michelin_225_45_R18.pey1 = -0.8140995242729544;
+    michelin_225_45_R18.pey2 = -0.6941856734144136;
+    michelin_225_45_R18.pey3 = 0.2995506478637083;
+    michelin_225_45_R18.pey4 = -5.407942246884945;
+    michelin_225_45_R18.pky1 = -25.376280505938563;
+    michelin_225_45_R18.pky2 = 2.0604900161557698;
+    michelin_225_45_R18.pky3 = 0.10901953462112798;
+    michelin_225_45_R18.phy1 = 0.001410842941067892;
+    michelin_225_45_R18.phy2 = 0.0010199649140585868;
+    michelin_225_45_R18.phy3 = 0.011386784521580224;
+    michelin_225_45_R18.pvy1 = 0.020211536306147946;
+    michelin_225_45_R18.pvy2 = -0.0028301651151758163;
+    michelin_225_45_R18.pvy3 = -0.8020766778076666;
+    michelin_225_45_R18.pvy4 = -0.246480171089489;
     michelin_225_45_R18.pky3 = 0.10901953462112798;
 
     // relaxation length
@@ -114,10 +134,10 @@ int main(void){
      *   w[3] = gamma  camber angle                [rad]
      *   w[4] = omega  wheel angular velocity      [rad/s]
      */
-    double w_fl[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
-    double w_fr[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
-    double w_rl[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
-    double w_rr[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
+    double w_fl[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
+    double w_fr[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
+    double w_rl[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
+    double w_rr[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
 
     slip_states sst_fl;
     slip_states sst_fr;
@@ -143,8 +163,14 @@ int main(void){
         double fx0_rl = calc_pure_long_force(w_rl, sst_rl.long_slip, &michelin_225_45_R18);
         double fx0_rr = calc_pure_long_force(w_rr, sst_rr.long_slip, &michelin_225_45_R18);
 
-        printf("%.4f,%.6f,%.6f,%.6f,%.6f\n", time,
-            fx0_fl, fx0_fr, fx0_rl, fx0_rr);
+        double fy0_fl = calc_pure_lat_force(w_fl, sst_fl.slip_angle, &michelin_225_45_R18);
+        double fy0_fr = calc_pure_lat_force(w_fr, sst_fr.slip_angle, &michelin_225_45_R18);
+        double fy0_rl = calc_pure_lat_force(w_rl, sst_rl.slip_angle, &michelin_225_45_R18);
+        double fy0_rr = calc_pure_lat_force(w_rr, sst_rr.slip_angle, &michelin_225_45_R18);
+
+        printf("%.4f,\tfl: %.6f, %.6f,\t fr: %.6f, %.6f;\t rl: %.6f, %.6f,\t rr: %.6f, %.6f\n", time,
+            fx0_fl, fy0_fl, fx0_fr, fy0_fr,
+            fx0_rl, fy0_rl, fx0_rr, fy0_rr);
 
     }
 
