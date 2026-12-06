@@ -14,15 +14,17 @@
 
 #define DIM 2 // dimension of the state vector
 
-struct parameters {
-    double r0;                                                    // dimension
-    double cz, breff, dreff, freff, fz0;                          // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2, pky3;                    // relaxattion
-    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;        // long coeff pure slip
-    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;              // long coeff pure slip
-    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;        // scaling
-    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal; // scaling
-    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;   // scaling
+struct param {
+    double r0;                                                          // dimension
+    double cz, breff, dreff, freff, fz0;                                // vertical
+    double ptx1, ptx2, ptx3, pty1, pty2;                                // relaxattion
+    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;              // long coeff pure slip
+    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;                    // long coeff pure slip
+    double pcy1, pdy1, pdy2, pdy3, pey1, pey2, pey3, pey4;              // lat coeff pure slip
+    double pky1, pky2, pky3, phy1, phy2, phy3, pvy1, pvy2, pvy3, pvy4;  // lat coeff pure slip
+    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;              // scaling
+    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal;       // scaling
+    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;         // scaling
 } MF52_225_45_R18;
 
 int main(void){
@@ -54,6 +56,24 @@ int main(void){
     MF52_225_45_R18.pvx2 = 0.0118;
 
     // lateral pure slip
+    MF52_225_45_R18.pcy1 = 1.5;
+    MF52_225_45_R18.pdy1 = 1.15;
+    MF52_225_45_R18.pdy2 = -0.24;
+    MF52_225_45_R18.pdy3 = 2.73;
+    MF52_225_45_R18.pey1 = -0.814;
+    MF52_225_45_R18.pey2 = -0.694;
+    MF52_225_45_R18.pey3 = 0.3;
+    MF52_225_45_R18.pey4 = -5.41;
+    MF52_225_45_R18.pky1 = -25.4;
+    MF52_225_45_R18.pky2 = 2.06;
+    MF52_225_45_R18.pky3 = 0.109;
+    MF52_225_45_R18.phy1 = 0.00141;
+    MF52_225_45_R18.phy2 = 0.00102;
+    MF52_225_45_R18.phy3 = 0.0114;
+    MF52_225_45_R18.pvy1 = 0.0202;
+    MF52_225_45_R18.pvy2 = -0.00283;
+    MF52_225_45_R18.pvy3 = -0.802;
+    MF52_225_45_R18.pvy4 = -0.246;
     MF52_225_45_R18.pky3 = 0.109;
 
     // relaxation length
@@ -114,10 +134,10 @@ int main(void){
      *   w[3] = gamma  camber angle                [rad]
      *   w[4] = omega  wheel angular velocity      [rad/s]
      */
-    double w_fl[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
-    double w_fr[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
-    double w_rl[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
-    double w_rr[5] = {3000.000, 10.000, 0.100, 0.000, 40.340};
+    double w_fl[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
+    double w_fr[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
+    double w_rl[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
+    double w_rr[5] = {3000.000, 10.000, 0.000, 0.000, 40.340};
 
     slip_states sst_fl;
     slip_states sst_fr;
@@ -143,8 +163,14 @@ int main(void){
         double fx0_rl = calc_pure_long_force(w_rl, sst_rl.long_slip, &MF52_225_45_R18);
         double fx0_rr = calc_pure_long_force(w_rr, sst_rr.long_slip, &MF52_225_45_R18);
 
-        printf("%.4f,%.6f,%.6f,%.6f,%.6f\n", time,
-            fx0_fl, fx0_fr, fx0_rl, fx0_rr);
+        double fy0_fl = calc_pure_lat_force(w_fl, sst_fl.slip_angle, &MF52_225_45_R18);
+        double fy0_fr = calc_pure_lat_force(w_fr, sst_fr.slip_angle, &MF52_225_45_R18);
+        double fy0_rl = calc_pure_lat_force(w_rl, sst_rl.slip_angle, &MF52_225_45_R18);
+        double fy0_rr = calc_pure_lat_force(w_rr, sst_rr.slip_angle, &MF52_225_45_R18);
+
+        printf("%.4f,\tfl: %.6f, %.6f,\t fr: %.6f, %.6f;\t rl: %.6f, %.6f,\t rr: %.6f, %.6f\n", time,
+            fx0_fl, fy0_fl, fx0_fr, fy0_fr,
+            fx0_rl, fy0_rl, fx0_rr, fy0_rr);
 
     }
 
