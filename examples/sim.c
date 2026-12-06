@@ -144,15 +144,15 @@ int main(void){
     slip_states sst_rl;
     slip_states sst_rr;
 
-    // simulation
-     for (long i = 0; i < n_steps; i++) {
-        // every wheel starts from the same time, time itself advances once per step, just a "fix" for the used solver
-        t = time; ode4(deformation_dyn, &t, sk_fl, w_fl, DIM, &dt, &michelin_225_45_R18);
-        t = time; ode4(deformation_dyn, &t, sk_fr, w_fr, DIM, &dt, &michelin_225_45_R18);
-        t = time; ode4(deformation_dyn, &t, sk_rl, w_rl, DIM, &dt, &michelin_225_45_R18);
-        t = time; ode4(deformation_dyn, &t, sk_rr, w_rr, DIM, &dt, &michelin_225_45_R18);
-        time += dt;
+    FILE *f = fopen("examples/out/output.csv", "w");
+    if (f == NULL) { perror("examples/out/output.csv"); return 1; }
 
+    fprintf(f, "time,"
+           "kappa_fl,alpha_fl,kappa_fr,alpha_fr,kappa_rl,alpha_rl,kappa_rr,alpha_rr,"
+           "fx_fl,fy_fl,fx_fr,fy_fr,fx_rl,fy_rl,fx_rr,fy_rr\n");
+
+    // simulation
+     for (long i = 0; i <= n_steps; i++) {
         sst_fl = calc_slipstates (sk_fl, w_fl, &michelin_225_45_R18);
         sst_fr = calc_slipstates (sk_fr, w_fr, &michelin_225_45_R18);
         sst_rl = calc_slipstates (sk_rl, w_rl, &michelin_225_45_R18);
@@ -168,11 +168,28 @@ int main(void){
         double fy0_rl = calc_pure_lat_force(w_rl, sst_rl.slip_angle, &michelin_225_45_R18);
         double fy0_rr = calc_pure_lat_force(w_rr, sst_rr.slip_angle, &michelin_225_45_R18);
 
-        printf("%.4f,\tfl: %.6f, %.6f,\t fr: %.6f, %.6f;\t rl: %.6f, %.6f,\t rr: %.6f, %.6f\n", time,
+        fprintf(f, "%.4f,"
+           "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"
+           "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+            time,
+            sst_fl.long_slip, sst_fl.slip_angle,
+            sst_fr.long_slip, sst_fr.slip_angle,
+            sst_rl.long_slip, sst_rl.slip_angle,
+            sst_rr.long_slip, sst_rr.slip_angle,
             fx0_fl, fy0_fl, fx0_fr, fy0_fr,
             fx0_rl, fy0_rl, fx0_rr, fy0_rr);
 
+         if (i == n_steps) break;
+
+        // every wheel starts from the same time, time itself advances once per step, just a "fix" for the used solver
+        t = time; ode4(deformation_dyn, &t, sk_fl, w_fl, DIM, &dt, &michelin_225_45_R18);
+        t = time; ode4(deformation_dyn, &t, sk_fr, w_fr, DIM, &dt, &michelin_225_45_R18);
+        t = time; ode4(deformation_dyn, &t, sk_rl, w_rl, DIM, &dt, &michelin_225_45_R18);
+        t = time; ode4(deformation_dyn, &t, sk_rr, w_rr, DIM, &dt, &michelin_225_45_R18);
+        time += dt;
+
     }
 
+    fclose(f);
     return 0;
 }
