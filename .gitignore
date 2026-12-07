@@ -3,3 +3,6 @@
 *.csv
 *.m
 *.tir
+
+# do not ignore generic example .tir file
+!examples/tires/*.tir
