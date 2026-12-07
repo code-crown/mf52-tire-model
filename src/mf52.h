@@ -2,17 +2,56 @@
 #define MF52_H
 
 typedef struct{
-    double r0;                                                          // dimension
-    double cz, breff, dreff, freff, fz0;                                // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2;                                // relaxattion
-    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;              // long coeff pure slip
-    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;                    // long coeff pure slip
-    double pcy1, pdy1, pdy2, pdy3, pey1, pey2, pey3, pey4;              // lat coeff pure slip
-    double pky1, pky2, pky3, phy1, phy2, phy3, pvy1, pvy2, pvy3, pvy4;  // lat coeff pure slip
-    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;              // scaling
-    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal;       // scaling
-    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;         // scaling
-} param;
+  // dimension
+    double r0;
+
+    // range limits
+    double kpumin, kpumax, alpmin, alpmax;                             
+    double cammin, cammax, fzmin, fzmax;
+
+    // vertical coeff
+    double cz, breff, dreff, freff, fz0;
+
+    // relaxattion coeff
+    double ptx1, ptx2, ptx3, pty1, pty2;
+
+    // long coeff pure slip 
+    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;
+    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;
+
+    // long coeff combined slip
+    double rbx1, rbx2, rcx1, rex1, rex2, rhx1;
+
+    // lat coeff pure slip
+    double pcy1, pdy1, pdy2, pdy3, pey1, pey2, pey3, pey4;
+    double pky1, pky2, pky3, phy1, phy2, phy3, pvy1, pvy2, pvy3, pvy4;
+
+    // lat coeff combined slip
+    double rby1, rby2, rby3, rcy1, rey1, rey2, rhy1, rhy2;
+    double rvy1, rvy2, rvy3, rvy4, rvy5, rvy6; 
+
+    // overturning coeff
+    double qsx1, qsx2, qsx3;
+
+    // rolling coeff
+    double qsy1, qsy2, qsy3, qsy4;
+
+    // aligning coeff pure slip
+    double qbz1, qbz2, qbz3, qbz4, qbz5, qbz9, qbz10, qcz1;
+    double qdz1, qdz2, qdz3, qdz4, qdz6, qdz7, qdz8, qdz9;
+    double qez1, qez2, qez3, qez4, qez5, qhz1, qhz2, qhz3, qhz4;
+
+    // aligning coeff combined slip
+    double ssz1, ssz2, ssz3, ssz4;
+
+    // gyroscopic coeff
+    double mbelt, qtz1;
+
+    // scaling
+    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;
+    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal;
+    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;
+} mf52_param;
 
 typedef struct{
   double sigma_k; 
