@@ -7,7 +7,7 @@ static inline double sign(double num){
 }
 
 // normalize current tire vertical with nominal pacejka load
-static inline double normalize_vertical_load (double fz, const param *p){
+static inline double normalize_vertical_load (double fz, const mf52_param *p){
   double fz0_eff = p->fz0 * p->lfz0;
   double dfz = (fz - fz0_eff)/fz0_eff;
 
@@ -15,7 +15,7 @@ static inline double normalize_vertical_load (double fz, const param *p){
 }
 
 // tire relaxation length's
-static inline relax_len calc_relax_len (double fz, double dfz, double gamma, const param *p){
+static inline relax_len calc_relax_len (double fz, double dfz, double gamma, const mf52_param *p){
   relax_len rl;
 
   rl.sigma_k = fz * (p->ptx1 + p->ptx2 * dfz) * exp(-p->ptx3 * dfz) * (p->r0/p->fz0) * p->lsgkp;
@@ -27,7 +27,7 @@ static inline relax_len calc_relax_len (double fz, double dfz, double gamma, con
 // ode for tyre deformation, needed for slip
 void deformation_dyn (double t, const double s[], double ds[], double w[], void *param_ptr){
   (void)t;
-  const param *p = (const param *)param_ptr;
+  const mf52_param *p = (const mf52_param *)param_ptr;
 
   double fz = w[0];
   double vx = w[1];
@@ -58,7 +58,7 @@ void deformation_dyn (double t, const double s[], double ds[], double w[], void 
 
 // transient  slip state calculation
 slip_states calc_slipstates (const double s[], const double w[], void *param_ptr) {
-  const param *p = (const param *)param_ptr;
+  const mf52_param *p = (const mf52_param *)param_ptr;
   slip_states sst;
 
   double fz = w[0];
@@ -79,7 +79,7 @@ slip_states calc_slipstates (const double s[], const double w[], void *param_ptr
 
 // longitudinal force under pure slip condition
 double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
-  const param *p = (const param *)param_ptr;
+  const mf52_param *p = (const mf52_param *)param_ptr;
 
   double fz = w[0];
   double gamma = w[3];
@@ -108,7 +108,7 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
 
 // lateral force under pure slip condition
 double calc_pure_lat_force (const double w[], double alpha, void *param_ptr) {
-  const param *p = (const param *)param_ptr;
+  const mf52_param *p = (const mf52_param *)param_ptr;
 
   double fz = w[0];
   double gamma = w[3];

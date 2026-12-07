@@ -16,20 +16,6 @@
 
 #define DIM 2 // dimension of the state vector
 
-// tire parameter struct
-struct param {
-    double r0;                                                          // dimension
-    double cz, breff, dreff, freff, fz0;                                // vertical
-    double ptx1, ptx2, ptx3, pty1, pty2;                                // relaxattion
-    double pcx1, pdx1, pdx2, pdx3, pex1, pex2, pex3, pex4;              // long coeff pure slip
-    double pkx1, pkx2, pkx3, phx1, phx2, pvx1, pvx2;                    // long coeff pure slip
-    double pcy1, pdy1, pdy2, pdy3, pey1, pey2, pey3, pey4;              // lat coeff pure slip
-    double pky1, pky2, pky3, phy1, phy2, phy3, pvy1, pvy2, pvy3, pvy4;  // lat coeff pure slip
-    double lfz0, lcx, lmux, lex, lkx, lhx, lvx, lgax, lcy;              // scaling
-    double lmuy, ley, lky, lvy, lhy, lgay, ltr, lres, lgaz, lxal;       // scaling
-    double lyka, lvyka, ls, lsgkp, lsgal, lgyr, lmx, lvmx, lmy;         // scaling
-} michelin_225_45_R18;
-
 // measurement data storrage array
 static double data[CSV_MAXROWS][CSV_NCOLS];
 
@@ -37,6 +23,8 @@ static double data[CSV_MAXROWS][CSV_NCOLS];
 void calc_wheel_velocities(double w_fl[], double w_fr[], double w_rl[], double w_rr[], double veh_states[]);
 
 int main(void){
+    mf52_param michelin_225_45_R18;
+
     // dimension
     michelin_225_45_R18.r0 = 0.330;
 
