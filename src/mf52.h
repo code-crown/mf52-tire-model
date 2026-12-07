@@ -68,8 +68,10 @@ void deformation_dyn(double t, const double s[], double ds[], double w[], void *
 slip_states calc_slipstates (const double s[], const double w[], void *param_ptr);
 
 // functions for calculation of steady state 
-// longitudinal and lateral tire forces under pure slip condition
+// longitudinal and lateral tire forces and aligning torque 
+// under pure slip condition
 double calc_pure_long_force (const double w[], double kappa, void *param_ptr);
 double calc_pure_lat_force (const double w[], double alpha, void *param_ptr);
+double calc_pure_aligning_trq (const double w[], double alpha, double fy0, void *param_ptr);
 
 #endif

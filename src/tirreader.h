@@ -244,7 +244,7 @@ static char *tir_trim(char *s)
  * all fields are set to 0 beforehand; the scaling factors (l*) are set
  * to 1.0 in case they are missing in the file.
  */
-static int tir_read(const char *filename, mf52_param *p)
+static int read_tir(const char *filename, mf52_param *p)
 {
     FILE *fp;
     char  line[512];

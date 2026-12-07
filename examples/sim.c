@@ -8,13 +8,18 @@
  *                 rl = rear left,  rr = rear right
  */
 
-#include "csvio.h"
+#include "include/csvio.h"
 #include <math.h>
 #include "mf52.h"
 #include "odeslv.h"
 #include <stdio.h>
+#include "tirreader.h"
 
 #define DIM 2 // dimension of the state vector
+
+// paths to needed files
+const char *tir_path = "examples/tires/MF52_22545R18.tir";
+const char *csv_path = "examples/measurements/sys_lane_change_vda_passive_00-52_59.csv";
 
 // measurement data storrage array
 static double data[CSV_MAXROWS][CSV_NCOLS];
@@ -23,95 +28,13 @@ static double data[CSV_MAXROWS][CSV_NCOLS];
 void calc_wheel_velocities(double w_fl[], double w_fr[], double w_rl[], double w_rr[], double veh_states[]);
 
 int main(void){
+    // load tire parameter
     mf52_param MF52_225_45_R18;
-
-    // dimension
-    MF52_225_45_R18.r0 = 0.330;
-
-    // vertical
-    MF52_225_45_R18.cz = 305000.0;
-    MF52_225_45_R18.breff = 2.95;
-    MF52_225_45_R18.dreff = 0.25;
-    MF52_225_45_R18.freff = 0.0509;
-    MF52_225_45_R18.fz0 = 5350.0;
-
-    // longitudinal pure slip
-    MF52_225_45_R18.pcx1 = 2.14;
-    MF52_225_45_R18.pdx1 = 1.14;
-    MF52_225_45_R18.pdx2 = -0.241;
-    MF52_225_45_R18.pdx3 = 6.74;
-    MF52_225_45_R18.pex1 = 1.0;
-    MF52_225_45_R18.pex2 = 0.128;
-    MF52_225_45_R18.pex3 = -0.00988;
-    MF52_225_45_R18.pex4 = -0.0735;
-    MF52_225_45_R18.pkx1 = 29.6;
-    MF52_225_45_R18.pkx2 = 16.9;
-    MF52_225_45_R18.pkx3 = -0.305;
-    MF52_225_45_R18.phx1 = 0.00227;
-    MF52_225_45_R18.phx2 = -0.000069;
-    MF52_225_45_R18.pvx1 = -0.0462;
-    MF52_225_45_R18.pvx2 = 0.0118;
-
-    // lateral pure slip
-    MF52_225_45_R18.pcy1 = 1.5;
-    MF52_225_45_R18.pdy1 = 1.15;
-    MF52_225_45_R18.pdy2 = -0.24;
-    MF52_225_45_R18.pdy3 = 2.73;
-    MF52_225_45_R18.pey1 = -0.814;
-    MF52_225_45_R18.pey2 = -0.694;
-    MF52_225_45_R18.pey3 = 0.3;
-    MF52_225_45_R18.pey4 = -5.41;
-    MF52_225_45_R18.pky1 = -25.4;
-    MF52_225_45_R18.pky2 = 2.06;
-    MF52_225_45_R18.pky3 = 0.109;
-    MF52_225_45_R18.phy1 = 0.00141;
-    MF52_225_45_R18.phy2 = 0.00102;
-    MF52_225_45_R18.phy3 = 0.0114;
-    MF52_225_45_R18.pvy1 = 0.0202;
-    MF52_225_45_R18.pvy2 = -0.00283;
-    MF52_225_45_R18.pvy3 = -0.802;
-    MF52_225_45_R18.pvy4 = -0.246;
-    MF52_225_45_R18.pky3 = 0.109;
-
-    // relaxation length
-    MF52_225_45_R18.ptx1 = 2.0;
-    MF52_225_45_R18.ptx2 = 1.5;
-    MF52_225_45_R18.ptx3 = 0.5;
-    MF52_225_45_R18.pty1 = 2.25;
-    MF52_225_45_R18.pty2 = 2.6;
-
-    // scaling coefficients
-    MF52_225_45_R18.lfz0 = 1;
-    MF52_225_45_R18.lcx = 1;
-    MF52_225_45_R18.lmux = 1;
-    MF52_225_45_R18.lex = 1;
-    MF52_225_45_R18.lkx = 1;
-    MF52_225_45_R18.lhx = 1;
-    MF52_225_45_R18.lvx = 1;
-    MF52_225_45_R18.lgax = 1;
-    MF52_225_45_R18.lcy = 1;
-    MF52_225_45_R18.lmuy = 1;
-    MF52_225_45_R18.ley = 1;
-    MF52_225_45_R18.lky = 1;
-    MF52_225_45_R18.lhy = 1;
-    MF52_225_45_R18.lvy = 1;
-    MF52_225_45_R18.lgay = 1;
-    MF52_225_45_R18.ltr = 1;
-    MF52_225_45_R18.lres = 1;
-    MF52_225_45_R18.lgaz = 1;
-    MF52_225_45_R18.lxal = 1;
-    MF52_225_45_R18.lyka = 1;
-    MF52_225_45_R18.ls = 1;
-    MF52_225_45_R18.lsgkp = 1;
-    MF52_225_45_R18.lsgal = 1;
-    MF52_225_45_R18.lgyr = 1;
-    MF52_225_45_R18.lmx = 1;
-    MF52_225_45_R18.lvmx = 1;
-    MF52_225_45_R18.lmy = 1;
+    int k = read_tir(tir_path, &MF52_225_45_R18);
+    if (k< 0) { fprintf(stderr, "tir_read failed (code %d)\n", k); return 1;}
 
     // rad in measuremnet data
-    long n = read_csv("examples/sys_lane_change_vda_passive_00-52_59.csv",
-                      data, CSV_MAXROWS);
+    long n = read_csv(csv_path, data, CSV_MAXROWS);
     if (n < 0) return 1;
 
     double time = 0; // sim start time [s]
@@ -151,8 +74,10 @@ int main(void){
     if (f == NULL) { perror("examples/out/output.csv"); return 1; }
 
     fprintf(f, "time,"
-           "kappa_fl,alpha_fl,kappa_fr,alpha_fr,kappa_rl,alpha_rl,kappa_rr,alpha_rr,"
-           "fx_fl,fy_fl,fx_fr,fy_fr,fx_rl,fy_rl,fx_rr,fy_rr\n");
+           "kappa_fl, alpha_fl, kappa_fr, alpha_fr,"
+           "kappa_rl, alpha_rl, kappa_rr, alpha_rr,"
+           "fx0_fl, fy0_fl, fx0_fr, fy0_fr, fx0_rl, fy0_rl, fx0_rr, fy0_rr,"
+           "mz0_fl, mz0_fr, mz0_rl, mz0_rr\n");
 
     // simulation
     for (long i = 0; i <= n_steps; i++) {
@@ -180,16 +105,24 @@ int main(void){
         double fy0_rl = calc_pure_lat_force(w_rl, sst_rl.slip_angle, &MF52_225_45_R18);
         double fy0_rr = calc_pure_lat_force(w_rr, sst_rr.slip_angle, &MF52_225_45_R18);
 
+        double mz0_fl = calc_pure_aligning_trq(w_fl, sst_fl.slip_angle, fy0_fl, &MF52_225_45_R18);
+        double mz0_fr = calc_pure_aligning_trq(w_fr, sst_fr.slip_angle, fy0_fr, &MF52_225_45_R18);
+        double mz0_rl = calc_pure_aligning_trq(w_rl, sst_rl.slip_angle, fy0_rl, &MF52_225_45_R18);
+        double mz0_rr = calc_pure_aligning_trq(w_rr, sst_rr.slip_angle, fy0_rr, &MF52_225_45_R18);
+
         fprintf(f, "%.4f,"
            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"
-           "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f\n",
+           "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"
+           "%.6f,%.6f,%.6f,%.6f\n",
             time,
             sst_fl.long_slip, sst_fl.slip_angle,
             sst_fr.long_slip, sst_fr.slip_angle,
             sst_rl.long_slip, sst_rl.slip_angle,
             sst_rr.long_slip, sst_rr.slip_angle,
             fx0_fl, fy0_fl, fx0_fr, fy0_fr,
-            fx0_rl, fy0_rl, fx0_rr, fy0_rr);
+            fx0_rl, fy0_rl, fx0_rr, fy0_rr,
+            mz0_fl, mz0_fr, mz0_rl, mz0_rr
+        );
 
          if (i == n_steps) break;
 
