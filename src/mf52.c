@@ -5,9 +5,10 @@
 #define M_PI 3.14159265358979323846
 #endif
 
+/* ---------- math helpers ---------- */
 // return the sign of a number
 static inline double sign(double num){
-  return (num > 0.0) ? 1.0 : ((num < 0.0) ? -1.0 : 0.0);
+  return (num < 0.0) ? -1.0 : 1.0;
 }
 
 // clamp value inbetween range limits
@@ -15,7 +16,7 @@ static inline double clamp(double num, const double min, const double max) {
   return (num < min) ? min : ((num > max) ? max : num);
 }
 
-// normalize current tire vertical with nominal pacejka load
+/* ---------- tyre helpers ---------- */
 static inline double normalize_vertical_load (double fz, const mf52_param *p){
   double fz0_eff = p->fz0 * p->lfz0;
   double dfz = (fz - fz0_eff)/fz0_eff;
@@ -23,7 +24,6 @@ static inline double normalize_vertical_load (double fz, const mf52_param *p){
   return dfz;
 }
 
-// tire relaxation length's
 static inline relax_len calc_relax_len (double fz, double dfz, double gamma, const mf52_param *p){
   relax_len rl;
 
@@ -33,11 +33,31 @@ static inline relax_len calc_relax_len (double fz, double dfz, double gamma, con
   return rl;
 }
 
-//
 static inline double calc_svy (double fz, double dfz, double gammay, const mf52_param *p){
   return fz * ((p->pvy1 + p->pvy2 * dfz) * p->lvy + (p->pvy3 + p->pvy4 * dfz) * gammay) * p->lmuy;
 }
 
+static inline double calc_shy (double dfz, double gammay, const mf52_param *p){
+  return (p->phy1 + p->phy2 * dfz) * p->lhy + p->phy3 * gammay;
+}
+
+static inline double calc_muy (double dfz, double gammay, const mf52_param *p){
+  return (p->pdy1 + p->pdy2 * dfz) * (1 - p->pdy3 * pow(gammay,2)) * p->lmuy;
+}
+
+static inline double calc_dy (double muy, double fz) {
+  return muy * fz;
+}
+
+static inline double calc_ky (double fz, double gammay, const mf52_param *p){
+  return p->pky1 * p->fz0 * sin(2 * atan(fz/(p->pky2 * p->fz0 * p->lfz0))) * (1 - p->pky3 * fabs(gammay)) * p->lfz0 * p->lky;
+}
+
+static inline double calc_cy (const mf52_param *p){
+  return p->pcy1 * p->lcy;
+}
+
+/* ---------- transient slip ---------- */
 // ode for tyre deformation, needed for slip
 void deformation_dyn (double t, const double s[], double ds[], double w[], void *param_ptr){
   (void)t;
@@ -46,7 +66,7 @@ void deformation_dyn (double t, const double s[], double ds[], double w[], void 
   double fz = clamp(w[0], p->fzmin, p->fzmax);
   double vx = w[1];
   double vy = w[2];
-  double gamma = w[3];
+  double gamma = clamp(w[3], p->cammin, p->cammax);
   double omega = w[4];
 
   double u = s[0];
@@ -91,7 +111,8 @@ slip_states calc_slipstates (const double s[], const double w[], void *param_ptr
   return sst;
 }
 
-// longitudinal force under pure slip condition
+/* ---------- pure slip ---------- */
+// longitudinal force under pure slip condition -> fx0
 double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   const mf52_param *p = (const mf52_param *)param_ptr;
 
@@ -117,12 +138,10 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   double cx = p->pcx1 * p->lcx;
   double bx = kx/(cx*dx);
 
-  double fx0 = dx * sin(cx * atan(bx * kappax - ex * (bx * kappax - atan(bx * kappax)))) + svx;
-
-  return fx0;
+  return dx * sin(cx * atan(bx * kappax - ex * (bx * kappax - atan(bx * kappax)))) + svx;
 }
 
-// lateral force under pure slip condition
+// lateral force under pure slip condition -> fy0
 double calc_pure_lat_force (const double w[], double alpha, void *param_ptr) {
   const mf52_param *p = (const mf52_param *)param_ptr;
 
@@ -135,25 +154,23 @@ double calc_pure_lat_force (const double w[], double alpha, void *param_ptr) {
   double dfz = normalize_vertical_load(fz, p);
 
   double svy = calc_svy(fz, dfz, gammay, p);
-  double shy = (p->phy1 + p->phy2 * dfz) * p->lhy + p->phy3 * gammay;
+  double shy = calc_shy(dfz, gammay, p);
   double alphay = alpha + shy;
 
-  double muy = (p->pdy1 + p->pdy2 * dfz) * (1 - p->pdy3 * pow(gammay,2)) * p->lmuy;
-  double dy = muy * fz;
+  double muy = calc_muy(dfz, gammay, p);
+  double dy = calc_dy(muy, fz);
 
   double ey = (p->pey1 + p->pey2 * dfz) * (1 - (p->pey3 + p->pey4 * gammay) * sign(alphay)) * p->ley;
   if (ey > 1.0){ey = 1.0;}
   
-  double ky = p->pky1 * p->fz0 * sin(2 * atan(fz/(p->pky2 * p->fz0 * p->lfz0))) * (1 - p->pky3 * fabs(gammay)) * p->lfz0 * p->lky;
-  double cy = p->pcy1 * p->lcy;
+  double ky = calc_ky(fz, gammay, p);
+  double cy = calc_cy(p);
   double by = ky/(cy*dy);
 
-  double fy0 = dy * sin(cy * atan(by * alphay - ey * (by * alphay - atan(by * alphay)))) + svy;
-
-  return fy0;
+  return dy * sin(cy * atan(by * alphay - ey * (by * alphay - atan(by * alphay)))) + svy;
 }
 
-// aligning torque under pure slip condition
+// aligning torque under pure slip condition -> mz0
 double calc_pure_aligning_trq (const double w[], double alpha, double fy0, void *param_ptr) {
   const mf52_param *p = (const mf52_param *)param_ptr;
 
@@ -166,16 +183,16 @@ double calc_pure_aligning_trq (const double w[], double alpha, double fy0, void 
 
   double dfz = normalize_vertical_load(fz, p);
 
-  double shy = (p->phy1 + p->phy2 * dfz) * p->lhy + p->phy3 * gammay;
+  double shy = calc_shy(dfz, gammay, p);
   double svy = calc_svy(fz, dfz, gammay, p);
   double sht = p->qhz1 + p->qhz2 * dfz + (p->qhz3 + p->qhz4 * dfz) * gammaz;
   double alphat = alpha + sht;
 
   // helper from pure lat start
-  double muy = (p->pdy1 + p->pdy2 * dfz) * (1 - p->pdy3 * pow(gammay,2)) * p->lmuy;
-  double dy = muy * fz;
-  double ky = p->pky1 * p->fz0 * sin(2 * atan(fz/(p->pky2 * p->fz0 * p->lfz0))) * (1 - p->pky3 * fabs(gammay)) * p->lfz0 * p->lky;
-  double cy = p->pcy1 * p->lcy;
+  double muy = calc_muy(dfz, gammay, p);
+  double dy = calc_dy(muy, fz);
+  double ky = calc_ky(fz, gammay, p);
+  double cy = calc_cy(p);
   double by = ky/(cy*dy);
   // helper from pure lat end
 
@@ -195,7 +212,60 @@ double calc_pure_aligning_trq (const double w[], double alpha, double fy0, void 
   double br = p->qbz9 * p->lky/p->lmuy + p->qbz10 * by * cy;
   double mzr = dr * cos(atan(br * alphar)) * cos(alpha);
 
-  double mz0 = -t * fy0 + mzr;
+  // aligning torque
+  return -t * fy0 + mzr;
+}
 
-  return mz0;
+/* ---------- combined slip ---------- */
+// longitudinal force under combined slip condition -> fx
+double calc_combined_long_force (const double w[], double fx0, slip_states sst, void *param_ptr){
+  const mf52_param *p = (const mf52_param *)param_ptr;
+
+  double fz = clamp(w[0], p->fzmin, p->fzmax);
+  double kappa = clamp(sst.long_slip, p->kpumin, p->kpumax);
+  double alpha = clamp(sst.slip_angle, p->alpmin, p->alpmax);
+
+  double dfz = normalize_vertical_load(fz, p);
+
+  double shxal = p->rhx1;
+  double alphas = alpha + shxal;
+
+  double bxal = p->rbx1 * cos(atan(p->rbx2 * kappa)) * p->lxal;
+  double cxal = p->rcx1;
+  double exal = p->rex1 + p->rex2 * dfz;
+
+  double gxal = cos(cxal * atan(bxal * alphas - exal * (bxal * alphas - atan(bxal * alphas))))
+              / cos(cxal * atan(bxal * shxal - exal * (bxal * shxal - atan(bxal * shxal))));
+
+  return fx0 * gxal;
+}
+
+// lateral force under combined slip condition -> fy
+double calc_combined_lat_force (const double w[], double fy0, slip_states sst, void *param_ptr){
+  const mf52_param *p = (const mf52_param *)param_ptr;
+
+  double fz = clamp(w[0], p->fzmin, p->fzmax);
+  double gamma = clamp(w[3], p->cammin, p->cammax);
+  double gammay = gamma * p->lgay;
+
+  double kappa = clamp(sst.long_slip, p->kpumin, p->kpumax);
+  double alpha = clamp(sst.slip_angle, p->alpmin, p->alpmax);
+
+  double dfz = normalize_vertical_load(fz, p);
+
+  double shykp = p->rhy1 + p->rhy2 * dfz;
+  double kappas = kappa + shykp;
+
+  double bykp = p->rby1 * cos(atan(p->rby2 * (alpha - p->rby3))) * p->lyka;
+  double cykp = p->rcy1;
+  double eykp = p->rey1 + p->rey2 * dfz;
+
+  double muy = calc_muy(dfz, gammay, p);
+  double dvykp = muy * fz * (p->rvy1 + p->rvy2 * dfz + p->rvy3 * gamma) * cos(atan(p->rvy4 * alpha));
+  double svykp = dvykp * sin(p->rvy5 * atan(p->rvy6 * kappa)) * p->lvyka;
+
+  double gykp = cos(cykp * atan(bykp * kappas - eykp * (bykp * kappas - atan(bykp * kappas))))
+              / cos(cykp * atan(bykp * shykp - eykp * (bykp * shykp - atan(bykp * shykp))));
+
+  return fy0 * gykp + svykp;
 }
