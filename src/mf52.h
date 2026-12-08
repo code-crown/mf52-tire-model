@@ -74,4 +74,9 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr);
 double calc_pure_lat_force (const double w[], double alpha, void *param_ptr);
 double calc_pure_aligning_trq (const double w[], double alpha, double fy0, void *param_ptr);
 
+// longitudinal and lateral tire forces and aligning torque 
+// under combined slip condition
+double calc_combined_long_force (const double w[], double fx0, slip_states sst, void *param_ptr);
+double calc_combined_lat_force (const double w[], double fy0, slip_states sst, void *param_ptr);
+
 #endif

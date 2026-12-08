@@ -76,7 +76,8 @@ int main(void){
     fprintf(f, "time,"
            "kappa_fl, alpha_fl, kappa_fr, alpha_fr,"
            "kappa_rl, alpha_rl, kappa_rr, alpha_rr,"
-           "fx0_fl, fy0_fl, fx0_fr, fy0_fr, fx0_rl, fy0_rl, fx0_rr, fy0_rr,"
+           "fx_fl, fx_fr, fx_rl, fx_rr," 
+           "fy_fl, fy_fr, fy_rl, fy_rr,"
            "mz0_fl, mz0_fr, mz0_rl, mz0_rr\n");
 
     // simulation
@@ -90,21 +91,38 @@ int main(void){
         w_fl[4] = w_fl[1] / 0.325;  w_fr[4] = w_fr[1] / 0.325;
         w_rl[4] = w_rl[1] / 0.325;  w_rr[4] = w_rr[1] / 0.325;
 
+        /* ---------- transient slip state calculation ---------- */
         sst_fl = calc_slipstates (sk_fl, w_fl, &MF52_225_45_R18);
         sst_fr = calc_slipstates (sk_fr, w_fr, &MF52_225_45_R18);
         sst_rl = calc_slipstates (sk_rl, w_rl, &MF52_225_45_R18);
         sst_rr = calc_slipstates (sk_rr, w_rr, &MF52_225_45_R18);
 
+        /* ---------- steady state longitudinal calculation ---------- */
+        // long force pure slip
         double fx0_fl = calc_pure_long_force(w_fl, sst_fl.long_slip, &MF52_225_45_R18);
         double fx0_fr = calc_pure_long_force(w_fr, sst_fr.long_slip, &MF52_225_45_R18);
         double fx0_rl = calc_pure_long_force(w_rl, sst_rl.long_slip, &MF52_225_45_R18);
         double fx0_rr = calc_pure_long_force(w_rr, sst_rr.long_slip, &MF52_225_45_R18);
 
+        // long force combined slip -> fx0 * gxal
+        double fx_fl = calc_combined_long_force(w_fl, fx0_fl, sst_fl, &MF52_225_45_R18);
+        double fx_fr = calc_combined_long_force(w_fr, fx0_fr, sst_fr, &MF52_225_45_R18);
+        double fx_rl = calc_combined_long_force(w_rl, fx0_rl, sst_rl, &MF52_225_45_R18);
+        double fx_rr = calc_combined_long_force(w_rr, fx0_rr, sst_rr, &MF52_225_45_R18);
+
+        /* ---------- steady state lateral calculation ---------- */
+        // long force pure slip
         double fy0_fl = calc_pure_lat_force(w_fl, sst_fl.slip_angle, &MF52_225_45_R18);
         double fy0_fr = calc_pure_lat_force(w_fr, sst_fr.slip_angle, &MF52_225_45_R18);
         double fy0_rl = calc_pure_lat_force(w_rl, sst_rl.slip_angle, &MF52_225_45_R18);
         double fy0_rr = calc_pure_lat_force(w_rr, sst_rr.slip_angle, &MF52_225_45_R18);
 
+        double fy_fl = calc_combined_lat_force(w_fl, fy0_fl, sst_fl, &MF52_225_45_R18);
+        double fy_fr = calc_combined_lat_force(w_fr, fy0_fr, sst_fr, &MF52_225_45_R18);
+        double fy_rl = calc_combined_lat_force(w_rl, fy0_rl, sst_rl, &MF52_225_45_R18);
+        double fy_rr = calc_combined_lat_force(w_rr, fy0_rr, sst_rr, &MF52_225_45_R18);
+
+        /* ---------- steady state torque calculation ---------- */
         double mz0_fl = calc_pure_aligning_trq(w_fl, sst_fl.slip_angle, fy0_fl, &MF52_225_45_R18);
         double mz0_fr = calc_pure_aligning_trq(w_fr, sst_fr.slip_angle, fy0_fr, &MF52_225_45_R18);
         double mz0_rl = calc_pure_aligning_trq(w_rl, sst_rl.slip_angle, fy0_rl, &MF52_225_45_R18);
@@ -119,13 +137,14 @@ int main(void){
             sst_fr.long_slip, sst_fr.slip_angle,
             sst_rl.long_slip, sst_rl.slip_angle,
             sst_rr.long_slip, sst_rr.slip_angle,
-            fx0_fl, fy0_fl, fx0_fr, fy0_fr,
-            fx0_rl, fy0_rl, fx0_rr, fy0_rr,
+            fx_fl, fx_fr, fx_rl, fx_rr,
+            fy_fl, fy_fr, fy_rl, fy_rr,
             mz0_fl, mz0_fr, mz0_rl, mz0_rr
         );
 
          if (i == n_steps) break;
 
+        /* ---------- tyre defomartion calculation ---------- */
         // every wheel starts from the same time, time itself advances once per step, just a "fix" for the used solver
         t = time; ode4(deformation_dyn, &t, sk_fl, w_fl, DIM, &dt, &MF52_225_45_R18);
         t = time; ode4(deformation_dyn, &t, sk_fr, w_fr, DIM, &dt, &MF52_225_45_R18);
