@@ -30,6 +30,9 @@ typedef struct {
 #define TIR_ENTRY(key, field) { key, offsetof(mf52_param, field) }
 
 static const tir_entry tir_table[] = {
+    /* model */
+    TIR_ENTRY("Model.LONGVL", longvl),
+
     /* dimension */
     TIR_ENTRY("Dim.UNLOADED_RADIUS", r0),
 

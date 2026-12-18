@@ -78,7 +78,9 @@ int main(void){
            "kappa_rl, alpha_rl, kappa_rr, alpha_rr,"
            "fx_fl, fx_fr, fx_rl, fx_rr," 
            "fy_fl, fy_fr, fy_rl, fy_rr,"
-           "mz0_fl, mz0_fr, mz0_rl, mz0_rr\n");
+           "mx_fl, mx_fr, mx_rl, mx_rr,"
+           "my_fl, my_fr, my_rl, my_rr,"
+           "mz_fl, mz_fr, mz_rl, mz_rr\n");
 
     // simulation
     for (long i = 0; i <= n_steps; i++) {
@@ -97,38 +99,15 @@ int main(void){
         sst_rl = calc_slipstates (sk_rl, w_rl, &MF52_225_45_R18);
         sst_rr = calc_slipstates (sk_rr, w_rr, &MF52_225_45_R18);
 
-        /* ---------- steady state longitudinal calculation ---------- */
-        // long force pure slip
-        double fx0_fl = calc_pure_long_force(w_fl, sst_fl.long_slip, &MF52_225_45_R18);
-        double fx0_fr = calc_pure_long_force(w_fr, sst_fr.long_slip, &MF52_225_45_R18);
-        double fx0_rl = calc_pure_long_force(w_rl, sst_rl.long_slip, &MF52_225_45_R18);
-        double fx0_rr = calc_pure_long_force(w_rr, sst_rr.long_slip, &MF52_225_45_R18);
-
-        // long force combined slip -> fx0 * gxal
-        double fx_fl = calc_combined_long_force(w_fl, fx0_fl, sst_fl, &MF52_225_45_R18);
-        double fx_fr = calc_combined_long_force(w_fr, fx0_fr, sst_fr, &MF52_225_45_R18);
-        double fx_rl = calc_combined_long_force(w_rl, fx0_rl, sst_rl, &MF52_225_45_R18);
-        double fx_rr = calc_combined_long_force(w_rr, fx0_rr, sst_rr, &MF52_225_45_R18);
-
-        /* ---------- steady state lateral calculation ---------- */
-        // long force pure slip
-        double fy0_fl = calc_pure_lat_force(w_fl, sst_fl.slip_angle, &MF52_225_45_R18);
-        double fy0_fr = calc_pure_lat_force(w_fr, sst_fr.slip_angle, &MF52_225_45_R18);
-        double fy0_rl = calc_pure_lat_force(w_rl, sst_rl.slip_angle, &MF52_225_45_R18);
-        double fy0_rr = calc_pure_lat_force(w_rr, sst_rr.slip_angle, &MF52_225_45_R18);
-
-        double fy_fl = calc_combined_lat_force(w_fl, fy0_fl, sst_fl, &MF52_225_45_R18);
-        double fy_fr = calc_combined_lat_force(w_fr, fy0_fr, sst_fr, &MF52_225_45_R18);
-        double fy_rl = calc_combined_lat_force(w_rl, fy0_rl, sst_rl, &MF52_225_45_R18);
-        double fy_rr = calc_combined_lat_force(w_rr, fy0_rr, sst_rr, &MF52_225_45_R18);
-
-        /* ---------- steady state torque calculation ---------- */
-        double mz0_fl = calc_pure_aligning_trq(w_fl, sst_fl.slip_angle, fy0_fl, &MF52_225_45_R18);
-        double mz0_fr = calc_pure_aligning_trq(w_fr, sst_fr.slip_angle, fy0_fr, &MF52_225_45_R18);
-        double mz0_rl = calc_pure_aligning_trq(w_rl, sst_rl.slip_angle, fy0_rl, &MF52_225_45_R18);
-        double mz0_rr = calc_pure_aligning_trq(w_rr, sst_rr.slip_angle, fy0_rr, &MF52_225_45_R18);
+        /* ---------- steady state forces and torques (combined slip) ---------- */
+        // the single functions (see mf52.h) can still be used if only some values are needed
+        tire_output tire_fl = calc_tire(w_fl, sst_fl, &MF52_225_45_R18);
+        tire_output tire_fr = calc_tire(w_fr, sst_fr, &MF52_225_45_R18);
+        tire_output tire_rl = calc_tire(w_rl, sst_rl, &MF52_225_45_R18);
+        tire_output tire_rr = calc_tire(w_rr, sst_rr, &MF52_225_45_R18);
 
         fprintf(f, "%.4f,"
+           "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"
            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"
            "%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,%.6f,"
            "%.6f,%.6f,%.6f,%.6f\n",
@@ -137,9 +116,11 @@ int main(void){
             sst_fr.long_slip, sst_fr.slip_angle,
             sst_rl.long_slip, sst_rl.slip_angle,
             sst_rr.long_slip, sst_rr.slip_angle,
-            fx_fl, fx_fr, fx_rl, fx_rr,
-            fy_fl, fy_fr, fy_rl, fy_rr,
-            mz0_fl, mz0_fr, mz0_rl, mz0_rr
+            tire_fl.fx, tire_fr.fx, tire_rl.fx, tire_rr.fx,
+            tire_fl.fy, tire_fr.fy, tire_rl.fy, tire_rr.fy,
+            tire_fl.mx, tire_fr.mx, tire_rl.mx, tire_rr.mx,
+            tire_fl.my, tire_fr.my, tire_rl.my, tire_rr.my,
+            tire_fl.mz, tire_fr.mz, tire_rl.mz, tire_rr.mz
         );
 
          if (i == n_steps) break;

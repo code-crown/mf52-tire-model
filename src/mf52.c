@@ -33,6 +33,10 @@ static inline relax_len calc_relax_len (double fz, double dfz, double gamma, con
   return rl;
 }
 
+static inline double  calc_kx (double fz, double dfz, const mf52_param *p){
+  return fz * (p->pkx1 + p->pkx2 * dfz) * exp(p->pkx3 * dfz) * p->lkx;
+}
+
 static inline double calc_svy (double fz, double dfz, double gammay, const mf52_param *p){
   return fz * ((p->pvy1 + p->pvy2 * dfz) * p->lvy + (p->pvy3 + p->pvy4 * dfz) * gammay) * p->lmuy;
 }
@@ -55,6 +59,30 @@ static inline double calc_ky (double fz, double gammay, const mf52_param *p){
 
 static inline double calc_cy (const mf52_param *p){
   return p->pcy1 * p->lcy;
+}
+
+// dt - pneumatic trail
+static inline double calc_dt (double fz, double dfz, double gammaz, const mf52_param *p){
+  return fz * (p->qdz1 + p->qdz2 * dfz) * (1 + p->qdz3 * gammaz + p->qdz4 * pow(gammaz,2)) * (p->r0/p->fz0) * p->ltr;
+}
+
+// bt - pneumatic trail
+static inline double calc_bt (double dfz, double gammaz, const mf52_param *p){
+  return (p->qbz1 + p->qbz2 * dfz + p->qbz3 * pow(dfz,2)) * (1 + p->qbz4 * gammaz + p->qbz5 * fabs(gammaz)) * p->lky/p->lmuy;
+
+}
+
+// ct - pnaumatic trail
+static inline double calc_ct (const mf52_param *p){
+  return p->qcz1;
+}
+
+// et - pneumatic trail
+static inline double calc_et (double dfz, double gammaz, double bt, double ct, double alphat, const mf52_param *p){
+  double et = (p->qez1 + p->qez2 * dfz + p->qez3 * pow(dfz,2)) * (1 + (p->qez4 + p->qez5 * gammaz) * (2/M_PI) * atan(bt * ct * alphat));
+  if (et > 1.0) {et = 1.0;}
+
+  return et;
 }
 
 /* ---------- transient slip ---------- */
@@ -134,7 +162,7 @@ double calc_pure_long_force (const double w[], double kappa, void *param_ptr) {
   double ex = (p->pex1 + p->pex2 * dfz + p->pex3 * pow(dfz,2)) * (1 - p->pex4 * sign(kappax)) * p->lex;
   if (ex > 1.0){ex = 1.0;}
 
-  double kx = fz * (p->pkx1 + p->pkx2 * dfz) * exp(p->pkx3 * dfz) * p->lkx;
+  double kx = calc_kx(fz, dfz, p);
   double cx = p->pcx1 * p->lcx;
   double bx = kx/(cx*dx);
 
@@ -197,12 +225,11 @@ double calc_pure_aligning_trq (const double w[], double alpha, double fy0, void 
   // helper from pure lat end
 
   // pneumatic trail
-  double dt = fz * (p->qdz1 + p->qdz2 * dfz) * (1 + p->qdz3 * gammaz + p->qdz4 * pow(gammaz,2)) * (p->r0/p->fz0) * p->ltr;
-  double bt = (p->qbz1 + p->qbz2 * dfz + p->qbz3 * pow(dfz,2)) * (1 + p->qbz4 * gammaz + p->qbz5 * fabs(gammaz)) * p->lky/p->lmuy;
-  double ct = p->qcz1;
-  double et = (p->qez1 + p->qez2 * dfz + p->qez3 * pow(dfz,2)) * (1 + (p->qez4 + p->qez5 * gammaz) * (2/M_PI) * atan(bt * ct * alphat));
-  if (et > 1.0) {et = 1.0;}
-  double t = dt * cos(ct * atan(bt * alphat - et * (bt * alphat - atan(bt * alphat))))*cos(alpha);
+  double dt = calc_dt(fz, dfz, gammaz, p);
+  double bt = calc_bt(dfz, gammaz, p);
+  double ct = calc_ct(p);
+  double et = calc_et(dfz, gammaz, bt, ct, alphat, p);
+  double t =  dt * cos(ct * atan(bt * alphat - et * (bt * alphat - atan(bt * alphat))))*cos(alpha);
 
   // residual torque
   double shr = shy + svy/ky;
@@ -268,4 +295,113 @@ double calc_combined_lat_force (const double w[], double fy0, slip_states sst, v
               / cos(cykp * atan(bykp * shykp - eykp * (bykp * shykp - atan(bykp * shykp))));
 
   return fy0 * gykp + svykp;
+}
+
+// mzprime
+double calc_combined_aligning_trq (const double w[], slip_states sst, double fx, double fy, void *param_ptr){
+  const mf52_param *p = (const mf52_param *)param_ptr;
+
+  double kappa = clamp(sst.long_slip, p->kpumin, p->kpumax);
+  double alpha = clamp(sst.slip_angle, p->alpmin, p->alpmax);
+
+  double fz = clamp(w[0], p->fzmin, p->fzmax);
+  double dfz = normalize_vertical_load(fz, p);
+
+  double gamma = clamp(w[3], p->cammin, p->cammax);
+  double gammaz = gamma * p->lgaz;
+  double gammay = gamma * p->lgay;
+
+  double kx = calc_kx(fz, dfz, p);
+  double ky = calc_ky(fz, gammay, p);
+
+  double sht = p->qhz1 + p->qhz2 * dfz + (p->qhz3 + p->qhz4 * dfz) * gammaz;
+  double alphat = alpha + sht;
+
+  // pneumatic trail
+  double dt = calc_dt(fz, dfz, gammaz, p);
+  double bt = calc_bt(dfz, gammaz, p);
+  double ct = calc_ct(p);
+  double et = calc_et(dfz, gammaz, bt, ct, alphat, p);
+
+  double alphateq = atan(sqrt(pow(tan(alphat),2)+ pow((kx/ky),2) * pow(kappa,2))) * sign(alphat);
+
+  // residual
+  double shy = calc_shy(dfz, gammay, p);
+  double svy = calc_svy(fz, dfz, gammay, p);
+  double shr = shy + svy/ky;
+  double alphar = alpha + shr;
+
+  double alphareq = atan(sqrt(pow(tan(alphar),2)+ pow((kx/ky),2) * pow(kappa,2))) * sign(alphar);
+
+  double t = dt * cos(ct * atan(bt * alphateq - et * (bt * alphateq - atan(bt * alphateq)))) * cos(alpha);
+
+  double muy = calc_muy(dfz, gammay, p);
+  double dvykp = muy * fz * (p->rvy1 + p->rvy2 * dfz + p->rvy3 * gamma) * cos(atan(p->rvy4 * alpha));
+  double svykp = dvykp * sin(p->rvy5 * atan(p->rvy6 * kappa)) * p->lvyka;
+  double fyprime = fy - svykp;
+
+  double s = (p->ssz1 + p->ssz2 * (fy/p->fz0) + (p->ssz3 + p->ssz4 * dfz) * gamma) * p->r0 * p->ls;
+
+  double dy = calc_dy(muy, fz);
+  double cy = calc_cy(p);
+  double by = ky/(cy*dy);
+  double dr = fz * ((p->qdz6 + p->qdz7 * dfz) * p->lres + (p->qdz8 + p->qdz9 * dfz) * gammaz) * p->r0 * p->lmuy;
+  double br = p->qbz9 * p->lky/p->lmuy + p->qbz10 * by * cy;
+  double mzr = dr * cos(atan(br * alphareq)) * cos(alpha);
+
+  return -t * fyprime + mzr + s * fx;
+}
+
+// mx - use fy0 for pure slip, fy for combined slip
+double calc_overturning_moment (const double w[], double fy, void *param_ptr){
+  const mf52_param *p = (const mf52_param *)param_ptr;
+
+  double fz = clamp(w[0], p->fzmin, p->fzmax);
+  double gamma = clamp(w[3], p->cammin, p->cammax);
+
+  return p->r0 * fz * (p->qsx1 * p->lvmx + (-p->qsx2 * gamma + p->qsx3 * fy/p->fz0) * p->lmx);
+}
+
+// my
+double calc_rolling_resistance (const double w[], double fx, void *param_ptr){
+  const mf52_param *p = (const mf52_param *)param_ptr;
+
+  double fz = clamp(w[0], p->fzmin, p->fzmax);
+  double vx = w[1];
+  double vref = p->longvl;
+
+  if (p->qsy1 == 0.0 && p->qsy2 == 0.0) {
+    double dfz = normalize_vertical_load(fz, p);
+    double svx = fz * (p->pvx1 + p->pvx2 * dfz) * p->lvx * p->lmux;
+    double shx = (p->phx1 + p->phx2 * dfz) * p->lhx;
+    double kx = calc_kx(fz, dfz, p);
+
+    return p->r0 * (svx + kx * shx);
+  }
+
+  return p->r0 * fz * (p->qsy1 + p->qsy2 * fx/p->fz0 + p->qsy3 * fabs(vx/vref) + p->qsy4 * pow(vx/vref,4));
+}
+
+
+// mz gyroscopic couple to be done
+// double calc_gyroscopic_couple(){
+//  return cgyr * p->mbelt
+//}
+
+/* ---------- complete tire ---------- */
+// all forces and torques under combined slip condition for one tire
+tire_output calc_tire (const double w[], slip_states sst, void *param_ptr){
+  tire_output out;
+
+  double fx0 = calc_pure_long_force(w, sst.long_slip, param_ptr);
+  double fy0 = calc_pure_lat_force(w, sst.slip_angle, param_ptr);
+
+  out.fx = calc_combined_long_force(w, fx0, sst, param_ptr);
+  out.fy = calc_combined_lat_force(w, fy0, sst, param_ptr);
+
+  out.mx = calc_overturning_moment(w, out.fy, param_ptr);
+  out.my = calc_rolling_resistance(w, out.fx, param_ptr);
+  out.mz = calc_combined_aligning_trq(w, sst, out.fx, out.fy, param_ptr);
+
+  return out;
 }
