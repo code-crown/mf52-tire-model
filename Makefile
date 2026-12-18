@@ -26,7 +26,7 @@ else
         LIB_LDFLAGS = -L$(BIN) -lmf52 -Wl,-rpath,@executable_path/$(BIN)
     else
         LIB_EXT = so
-        LIB_LDFLAGS = -L$(BIN) -lmf52 -Wl,-rpath,'$$ORIGIN/$(BIN)'
+        LIB_LDFLAGS = -L$(BIN) -lmf52 -Wl,-rpath,'$$ORIGIN/$(BIN)' -lm
     endif
 endif
 
