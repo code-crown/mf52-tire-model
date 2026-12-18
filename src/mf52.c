@@ -125,7 +125,7 @@ slip_states calc_slipstates (const double s[], const double w[], void *param_ptr
 
   double fz = clamp(w[0], p->fzmin, p->fzmax);
   double vx = w[1];
-  double gamma = w[3];
+  double gamma = clamp(w[3], p->cammin, p->cammax);
 
   double u = s[0];
   double nu = s[1];
